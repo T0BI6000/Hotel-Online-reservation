@@ -1,0 +1,18 @@
+2026-11-04 01:07:28 [ERROR] PayMongo checkout is temporarily unavailable. Please contact the hotel if you have already paid; do not pay again. in /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/paymongo_checkout.php:43
+#0 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/paymongo_checkout.php(48): paymongoApiRequest('POST', '', Array)
+#1 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/user/book.php(259): paymongoCreateCheckout(Array)
+#2 {main}
+
+2026-11-04 01:08:44 [ERROR] PayMongo checkout is temporarily unavailable. Please contact the hotel if you have already paid; do not pay again. in /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/paymongo_checkout.php:43
+#0 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/paymongo_checkout.php(48): paymongoApiRequest('POST', '', Array)
+#1 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/user/book.php(259): paymongoCreateCheckout(Array)
+#2 {main}
+
+2026-11-04 01:09:26 [ERROR] This room is unavailable for that time, including its cleaning interval. Select another time or room. in /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/stays.php:234
+#0 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/user/book.php(179): stayAssertAvailable(Object(PDO), 1, Array)
+#1 {main}
+
+2026-11-04 01:09:35 [ERROR] This room is unavailable for that time, including its cleaning interval. Select another time or room. in /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/includes/stays.php:234
+#0 /home/vol9_5/infinityfree.com/if0_43160436/reservahotel.page/htdocs/user/book.php(179): stayAssertAvailable(Object(PDO), 1, Array)
+#1 {main}
+

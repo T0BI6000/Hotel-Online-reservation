@@ -1,0 +1,158 @@
+Created At: 2026-09-17T21:10:02+08:00
+Completed At: 2026-09-17T21:10:02+08:00
+File Path: `file:///c:/xampp/htdocs/RESERVA/index.php`
+Total Lines: 1237
+Total Bytes: 76562
+Showing lines 1 to 150
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: <?php
+2: require_once 'config/db.php';
+3: require_once 'includes/auth.php';
+4: 
+5: // Fetch available rooms with search filters
+6: $type = $_GET['type'] ?? '';
+7: $adults = intval($_GET['adults'] ?? 1);
+8: $children = intval($_GET['children'] ?? 0);
+9: $roomCount = intval($_GET['rooms'] ?? 1);
+10: 
+11: // Calculate required capacity per room (rough estimate)
+12: $totalGuests = $adults + $children;
+13: $requiredCapacity = ceil($totalGuests / max(1, $roomCount));
+14: 
+15: $where = ["r.status = 'available'"];
+16: $params = [];
+17: 
+18: if ($type) {
+19:     $where[] = "r.room_type = ?";
+20:     $params[] = $type;
+21: }
+22: 
+23: if ($requiredCapacity > 1) {
+24:     $where[] = "r.capacity >= ?";
+25:     $params[] = $requiredCapacity;
+26: }
+27: 
+28: $whereSql = implode(' AND ', $where);
+29: $stmt = $pdo->prepare("
+30:     SELECT r.*, 
+31:            COALESCE(AVG(rev.rating), 0) as avg_rating, 
+32:            COUNT(rev.id) as review_count
+33:     FROM reserva_rooms r
+34:     LEFT JOIN reserva_reviews rev ON r.id = rev.room_id
+35:     WHERE $whereSql
+36:     GROUP BY r.id
+37:     ORDER BY r.price_per_night ASC
+38: ");
+39: $stmt->execute($params);
+40: $rooms = $stmt->fetchAll();
+41: 
+42: // Fetch gallery images for all rooms
+43: $galleryImages = [];
+44: $imgStmt = $pdo->query("SELECT * FROM reserva_room_images ORDER BY room_id, sort_order");
+45: foreach ($imgStmt->fetchAll() as $img) {
+46:     $galleryImages[$img['room_id']][] = $img['image_url'];
+47: }
+48: 
+49: // Fetch guest reviews for the landing page
+50: $reviewsStmt = $pdo->query("
+51:     SELECT rev.*, u.name, u.avatar, r.room_type, r.room_number
+52:     FROM reserva_reviews rev
+53:     JOIN reserva_users u ON rev.user_id = u.id
+54:     JOIN reserva_rooms r ON rev.room_id = r.id
+55:     ORDER BY rev.created_at DESC
+56:     LIMIT 6
+57: ");
+58: $guestReviews = $reviewsStmt->fetchAll(PDO::FETCH_ASSOC);
+59: 
+60: // Overall reviews summary
+61: $statsStmt = $pdo->query("SELECT COALESCE(AVG(rating), 5.0) as avg_rating, COUNT(id) as total_reviews FROM reserva_reviews");
+62: $reviewStats = $statsStmt->fetch(PDO::FETCH_ASSOC);
+63: $hotelAvgRating = round(floatval($reviewStats['avg_rating'] ?? 5.0), 1);
+64: $hotelTotalReviews = intval($reviewStats['total_reviews'] ?? 0);
+65: ?>
+66: <!DOCTYPE html>
+67: <html lang="en">
+68: <head>
+69:     <meta charset="UTF-8">
+70:     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+71:     <meta name="description" content="<?= htmlspecialchars(HOTEL_NAME) ?> — Hotel Reservation System. Experience luxury comfort and convenience. Book premium hotel rooms online with real-time availability.">
+72:     <title><?= htmlspecialchars(HOTEL_NAME) ?> — Premium Hotel Reservation</title>
+73:     <link rel="preconnect" href="https://fonts.googleapis.com">
+74:     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+75:     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+76:     <link rel="stylesheet" href="assets/css/style.css?v=<?= time() ?>">
+77:     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+78:     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css"/>
+79:     <script src="assets/js/theme.js?v=<?= time() ?>"></script>
+80: </head>
+81: <body class="landing-page">
+82: 
+83: <!-- NAVBAR -->
+84: <nav class="navbar" id="mainNav">
+85:     <a class="navbar-brand" href="index.php"><img src="assets/img/logo.png" alt="<?= htmlspecialchars(HOTEL_NAME) ?>" class="navbar-logo"><?= htmlspecialchars(HOTEL_NAME) ?></a>
+86:     <button class="menu-toggle" aria-label="Toggle Navigation">
+87:         <div class="toggle-icon">
+88:             <div class="bar bar--top"></div>
+89:             <div class="bar bar--middle"></div>
+90:             <div class="bar bar--bottom"></div>
+91:         </div>
+92:     </button>
+93:     <div class="nav-links">
+94:         <div class="nav-center">
+95:             <a href="#rooms">Rooms</a>
+96:             <a href="#features">Features</a>
+97:             <a href="#reviews">Reviews</a>
+98:             <a href="#about">About Us</a>
+99:             <a href="#faq">FAQ</a>
+100:             <a href="#contact">Contact Us</a>
+101:             <a href="<?= isLoggedIn() ? 'user/dashboard.php' : 'login.php' ?>">My Bookings</a>
+102:         </div>
+103:         <div class="nav-right">
+104:             <a href="#" id="startTourBtn" class="btn-oval">Take a Tour</a>
+105:             <?php if (isLoggedIn()): ?>
+106:                 <?php include 'includes/notifications_dropdown.php'; include 'includes/profile_dropdown.php'; ?>
+107:             <?php else: ?>
+108:                 <a href="login.php" class="btn-oval">Login</a>
+109:                 <a href="register.php" class="btn-oval btn-accent">Book Now</a>
+110:             <?php endif; ?>
+111:         </div>
+112:     </div>
+113: </nav>
+114: 
+115: <!-- HERO -->
+116: <section class="hero">
+117: 
+118:     <div class="hero-split container">
+119:         <div class="hero-left">
+120:             <p class="hero-subtitle">Boutique Hospitality</p>
+121:             <h1>Experience the perfect blend of comfort and <span class="highlight-elegance">elegance</span></h1>
+122:             <p class="hero-lead">Book your premium hotel room online with real-time availability and instant confirmation.</p>
+123:             
+124:             <div class="hero-actions">
+125:                 <a href="#rooms" class="btn-hero">Book Your Stay</a>
+126:                 <a href="#about" class="btn-hero btn-hero-secondary">Explore Amenities</a>
+127:             </div>
+128: 
+129:             <div class="hero-perks">
+130:                 <span class="hero-perk-item">
+131:                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+132:                     Welcome Drinks
+133:                 </span>
+134:                 <span class="hero-perk-dot">&bull;</span>
+135:                 <span class="hero-perk-item">
+136:                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+137:                     Artisan Breakfast Included
+138:                 </span>
+139:                 <span class="hero-perk-dot">&bull;</span>
+140:                 <span class="hero-perk-item">
+141:                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+142:                     Ultra-Fast WiFi
+143:                 </span>
+144:                 <span class="hero-perk-dot">&bull;</span>
+145:                 <span class="hero-perk-item">
+146:                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+147:                     Prime Central Location
+148:                 </span>
+149:             </div>
+150:         </div>
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.
